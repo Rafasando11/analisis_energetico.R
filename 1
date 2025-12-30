@@ -1,0 +1,64 @@
+# PROYECTO: ANÁLISIS DE CONSUMO ENERGÉTICO
+
+# --- Paso 1: Configuración inicial ---
+# Creamos el vector de energía con 10 valores de cada tipo
+energia <- rep(c("Renovable", "No Renovable"), each = 10)
+
+# Creamos el vector de consumo con algunos valores NA (20 días en total)
+consumo <- c(120, 150, NA, 110, 130, 140, NA, 160, 125, 135, 
+             200, 210, 190, NA, 220, 230, 215, NA, 205, 195)
+
+# Creamos el costo por kWh (supongamos 0.15 para Renovable y 0.25 para No Renovable)
+costo_kwh <- rep(c(0.15, 0.25), each = 10)
+
+
+# --- Paso 2: Limpieza de datos ---
+# Calculamos la mediana de consumo para cada tipo de energía
+mediana_renovable <- median(consumo[energia == "Renovable"], na.rm = TRUE)
+mediana_no_renovable <- median(consumo[energia == "No Renovable"], na.rm = TRUE)
+
+# Reemplazamos los NA según el tipo de energía correspondiente
+consumo[is.na(consumo) & energia == "Renovable"] <- mediana_renovable
+consumo[is.na(consumo) & energia == "No Renovable"] <- mediana_no_renovable
+
+
+# --- Paso 3: Creación del dataframe ---
+df_consumo <- data.frame(
+  tipo_energia = energia,
+  consumo_kwh = consumo,
+  costo_kwh = costo_kwh
+)
+
+
+# --- Paso 4: Cálculos ---
+# 1. Agregar columna costo_total (consumo * costo_kwh)
+df_consumo$costo_total <- df_consumo$consumo_kwh * df_consumo$costo_kwh
+
+# 2. Total de consumo y costo por tipo de energía
+total_consumo_tipo <- aggregate(consumo_kwh ~ tipo_energia, data = df_consumo, sum)
+total_costo_tipo <- aggregate(costo_total ~ tipo_energia, data = df_consumo, sum)
+
+# 3. Media del consumo diario por tipo de energía
+media_consumo_tipo <- aggregate(consumo_kwh ~ tipo_energia, data = df_consumo, mean)
+
+# 4. Columna ganancia (costo_total * 1.1)
+df_consumo$ganancia <- df_consumo$costo_total * 1.1
+
+
+# --- Paso 5: Resumen ---
+# Ordenar el dataframe por costo_total en orden descendente
+df_ordenado <- df_consumo[order(-df_consumo$costo_total), ]
+
+# Extraer las tres filas con mayor costo_total
+top_3_costos <- head(df_ordenado, 3)
+
+# Crear la lista resumen_energia
+resumen_energia <- list(
+  Dataframe_Ordenado = df_ordenado,
+  Consumo_Total = total_consumo_tipo,
+  Costo_Total_Energia = total_costo_tipo,
+  Top_3_Mas_Caros = top_3_costos
+)
+
+# Mostrar el resultado final
+print(resumen_energia)
